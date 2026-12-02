@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ store_name }}</title>
+    <style>
+        :root { --bg-dark: #090d16; --glass-bg: rgba(255, 255, 255, 0.04); --glass-border: rgba(255, 255, 255, 0.09); --emerald: #10b981; --blue: #3b82f6; --amber: #f59e0b; --rose: #f43f5e; --text-main: #f8fafc; --text-muted: #94a3b8; }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, Tahoma, sans-serif; }
+        body { background: radial-gradient(circle at top right, #111c33, var(--bg-dark) 60%); color: var(--text-main); margin: 0; padding: 15px 15px 85px 15px; min-height: 100vh; }
+        .container { max-width: 500px; margin: auto; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .store-title h2 { margin: 0; font-size: 20px; font-weight: 700; }
+        .rate-badge { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); color: #60a5fa; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .glass-card { background: var(--glass-bg); backdrop-filter: blur(12px); border-radius: 16px; padding: 12px 8px; text-align: center; }
+        .card-sales { border: 1px solid rgba(16, 185, 129, 0.45); box-shadow: 0 4px 20px rgba(16, 185, 129, 0.1); }
+        .card-profit { border: 1px solid rgba(59, 130, 246, 0.45); box-shadow: 0 4px 20px rgba(59, 130, 246, 0.1); }
+        .card-debt { border: 1px solid rgba(245, 158, 11, 0.45); box-shadow: 0 4px 20px rgba(245, 158, 11, 0.1); }
+        .glass-card small { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+        .glass-card strong { display: block; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+        .glass-card span { display: block; font-size: 10px; color: var(--text-muted); }
+        .panel { display: none; background: var(--glass-bg); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 18px; }
+        .panel.active { display: block; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .panel-header h3 { margin: 0; font-size: 16px; }
+        .panel-header span { font-size: 11px; color: var(--emerald); font-weight: bold; }
+        form { display: grid; gap: 12px; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        input, select { width: 100%; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--glass-border); color: var(--text-main); padding: 12px; border-radius: 12px; font-size: 13px; outline: none; }
+        .btn-glow { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 14px; border-radius: 14px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35); }
+        .btn-danger { background: linear-gradient(135deg, #f43f5e, #e11d48); box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3); }
+        .item-list { margin-top: 15px; display: grid; gap: 8px; }
+        .list-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); padding: 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .list-card.low { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.08); }
+        .wa-pill { background: rgba(37, 211, 102, 0.15); color: #4ade80; border: 1px solid rgba(37, 211, 102, 0.4); padding: 5px 10px; border-radius: 8px; text-decoration: none; font-size: 11px; font-weight: bold; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(15px); border-top: 1px solid var(--glass-border); display: flex; justify-content: space-around; padding: 10px 5px; z-index: 100; }
+        .nav-item { background: none; border: none; color: var(--text-muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+        .nav-item.active { color: var(--emerald); font-weight: bold; }
+        .nav-icon { font-size: 18px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-header">
+        <div class="store-title"><h2>{{ store_name }}</h2></div>
+        <div class="rate-badge" onclick="switchTab('settings', document.getElementById('nav-set'))">سعر الصرف: {{ "{:,.0f}".format(rate) }} ✎</div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="glass-card card-sales"><small>المبيعات النقدية</small><strong style="color: #34d399;">${{ sales }}</strong><span>{{ "{:,.0f}".format(sales * rate) }}</span></div>
+        <div class="glass-card card-profit"><small>صافي الربح</small><strong style="color: #60a5fa;">${{ profit }}</strong><span>{{ "{:,.0f}".format(profit * rate) }}</span></div>
+        <div class="glass-card card-debt"><small>الديون (لنا)</small><strong style="color: #fbbf24;">${{ debts }}</strong><span>{{ "{:,.0f}".format(debts * rate) }}</span></div>
+    </div>
+
+    <div id="pos" class="panel active">
+        <div class="panel-header"><h3>🛒 نقطة البيع السريعة</h3><span>POS SYSTEM</span></div>
+        <form action="/sell_product" method="POST">
+            <select name="product_id" required>
+                <option value="">🔍 اختر الصنف من المخزون...</option>
+                {% for p in products %}
+                <option value="{{ p[0] }}" {% if p[4] == 0 %}disabled{% endif %}>{{ p[1] }} — ${{ p[3] }} ({{ "{:,.0f}".format(p[3] * rate) }}) | باقي: {{ p[4] }}</option>
+                {% endfor %}
+            </select>
+            <div class="row-2">
+                <input type="number" name="qty" value="1" min="1" placeholder="الكمية" required>
+                <select name="sale_type" required><option value="بيع_نقدي">💵 كاش (نقدي)</option><option value="دين_زبون">⏳ دين على زبون</option></select>
+            </div>
+            <div class="row-2">
+                <input type="text" name="client_name" placeholder="اسم الزبون">
+                <input type="tel" name="client_phone" placeholder="واتساب (9639...)">
+            </div>
+            <button type="submit" class="btn-glow">✅ إتمام البيع وخصم المخزون</button>
+        </form>
+    </div>
+
+    <div id="stock" class="panel">
+        <div class="panel-header"><h3>📦 إدارة المخزون</h3><span>INVENTORY</span></div>
+        <form action="/add_product" method="POST">
+            <input type="text" name="name" placeholder="اسم المنتج الجديد" required>
+            <div class="row-2">
+                <input type="number" step="0.01" name="cost_usd" placeholder="سعر التكلفة ($)" required>
+                <input type="number" step="0.01" name="price_usd" placeholder="سعر المبيع ($)" required>
+            </div>
+            <input type="number" name="stock" placeholder="الكمية المتوفرة" required>
+            <button type="submit" class="btn-glow">➕ إضافة للمخزون</button>
+        </form>
+        <div class="item-list">
+            {% for p in products %}
+            <div class="list-card {% if p[4] <= 3 %}low{% endif %}">
+                <div><strong>{{ p[1] }} {% if p[4] <= 3 %}⚠️{% endif %}</strong><br><small style="color: var(--text-muted);">المبيع: ${{ p[3] }} ({{ "{:,.0f}".format(p[3] * rate) }})</small></div>
+                <div style="text-align: left;"><span style="font-weight: bold; color: {% if p[4] <= 3 %}#fb7185{% else %}#34d399{% endif %};">الكمية: {{ p[4] }}</span></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="reports" class="panel">
+        <div class="panel-header"><h3>📑 السجل والديون والمصاريف</h3><span>المصاريف: ${{ expenses }}</span></div>
+        <form action="/add_expense" method="POST" style="margin-bottom: 15px;">
+            <div class="row-2">
+                <input type="text" name="details" placeholder="بيان المصروف..." required>
+                <input type="number" step="0.01" name="amount_usd" placeholder="المبلغ ($)" required>
+            </div>
+            <button type="submit" class="btn-glow btn-danger">➖ تسجيل مصروف</button>
+        </form>
+        <div class="item-list">
+            {% for tx in transactions %}
+            <div class="list-card">
+                <div><strong>{{ tx[2] }}</strong> <small style="color: #60a5fa;">({{ tx[1] }})</small><br><small style="color: var(--text-muted);">{{ tx[4] }} • {{ tx[7] }}</small></div>
+                <div style="text-align: left; display: flex; flex-direction: column; gap: 5px; align-items: flex-end;">
+                    <strong>${{ tx[5] }}</strong>
+                    <div>
+                        {% if tx[3] %}
+                        {% set msg = "مرحباً " ~ tx[2] ~ "، فاتورتك من " ~ store_name ~ ": " ~ tx[4] ~ " | المبلغ: $" ~ tx[5] ~ " (" ~ "{:,.0f}".format(tx[5] * rate) ~ ")" %}
+                        <a href="https://wa.me{{ tx[3] }}?text={{ urllib.parse.quote(msg) }}" target="_blank" class="wa-pill">واتساب</a>
+                        {% endif %}
+                        <a href="/delete_tx/{{ tx[0] }}" style="color: #fb7185; text-decoration: none; margin-right: 6px; font-size: 13px;">✖</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="settings" class="panel">
+        <div class="panel-header"><h3>⚙️ الإعدادات والتحديثات</h3><span>V 2.0</span></div>
+        <form action="/update_settings" method="POST" style="margin-bottom: 20px;">
+            <input type="text" name="store_name" value="{{ store_name }}" placeholder="اسم المحل التجاري">
+            <input type="number" step="any" name="exchange_rate" value="{{ rate }}" placeholder="سعر الصرف اليومي">
+            <button type="submit" class="btn-glow">💾 حفظ الإعدادات</button>
+        </form>
+        <button onclick="checkUpdates()" class="btn-glow" style="background: linear-gradient(135deg, #3b82f6, #2563eb); width: 100%; margin-bottom: 10px;">🔄 البحث عن تحديثات النظام</button>
+        
+        <hr style="border-color: rgba(255,255,255,0.1); margin: 15px 0;">
+        <a href="/backup" class="btn-glow" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">📥 تحميل نسخة احتياطية</a>
+        <form action="/restore" method="POST" enctype="multipart/form-data">
+            <input type="file" name="db_file" accept=".db" required>
+            <button type="submit" class="btn-glow" style="background:#f59e0b;">📤 استعادة نسخة سابقة</button>
+        </form>
+<div id="update-status" style="padding: 12px; border-radius: 12px; display: none; font-size: 13px; background: rgba(255,255,255,0.05);"></div>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('pos', this)"><span class="nav-icon">🛒</span><span>نقطة البيع</span></button>
+    <button class="nav-item" onclick="switchTab('stock', this)"><span class="nav-icon">📦</span><span>المخزون</span></button>
+    <button class="nav-item" onclick="switchTab('reports', this)"><span class="nav-icon">📊</span><span>التقارير</span></button>
+    <button class="nav-item" id="nav-set" onclick="switchTab('settings', this)"><span class="nav-icon">⚙️</span><span>الإعدادات</span></button>
+</div>
+
+<script>
+    function switchTab(panelId, btn) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(panelId).classList.add('active');
+        btn.classList.add('active');
+    }
+    function checkUpdates() {
+        const statusDiv = document.getElementById('update-status');
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = '⏳ جاري الاتصال بالسحابة للتحقق...';
+        fetch('/check_update').then(res => res.json()).then(data => {
+            if (data.update_available) {
+                statusDiv.innerHTML = `<strong style="color:#34d399;">🎉 يتوفر إصدار جديد (${data.version})!</strong><br><small>${data.notes}</small><br><br><a href="${data.url}" target="_blank" class="wa-pill">⬇️ تحميل التحديث الآن</a>`;
+            } else {
+                statusDiv.innerHTML = data.error ? `⚠️ ${data.error}` : '✅ نظامك محدث لأحدث إصدار.';
+            }
+        });
+    }
+</script>
+</body>
+</html>

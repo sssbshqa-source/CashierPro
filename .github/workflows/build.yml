@@ -1,0 +1,24 @@
+name: Build Cashier Pro APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Release APK
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          buildozer_version: master
+          command: buildozer android release
+      - name: Sign APK
+        run: |
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+          -keystore cashierpro.keystore -storepass 123456 -keypass 123456 \
+          ${{ steps.buildozer.outputs.filename }} cashierpro
+          zipalign -v 4 ${{ steps.buildozer.outputs.filename }} CashierPro-Signed.apk
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CashierPro-APK
+          path: CashierPro-Signed.apk
