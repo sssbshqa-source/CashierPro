@@ -17,3 +17,4 @@ icon.filename = %(source.dir)s/icon.png
 log_level = 2
 warn_on_root = 1
 android.release_artifact = apk
+android.ndk = 25b
