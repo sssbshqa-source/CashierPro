@@ -11,10 +11,11 @@ jobs:
           sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev lld
           pip3 install --upgrade buildozer cython==0.29.36 virtualenv
       - name: Build APK
-        run: yes | buildozer android release > build.log 2>&1 || (grep -i -E "error|failed|exception|not found" build.log | tail -n 35 && exit 1)
-      - name: Sign APK
+        run: yes | buildozer android debug > build.log 2>&1 || (grep -B 25 "Command failed" build.log | tail -n 30 && exit 1)
+      - name: Sign APK with Permanent Key
         run: |
           APK_PATH=$(ls bin/*.apk | head -n 1)
+          zip -d "$APK_PATH" "META-INF/*" || true
           jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore cashierpro.keystore -storepass 123456 -keypass 123456 "$APK_PATH" cashierpro
           cp "$APK_PATH" CashierPro-Signed.apk
       - name: Upload APK
