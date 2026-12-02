@@ -2,14 +2,14 @@ name: Build Cashier Pro APK
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Build Release APK
         uses: ArtemSBulgakov/buildozer-action@v1
         id: buildozer
         with:
-          buildozer_version: master
+          buildozer_version: stable
           command: buildozer android release
       - name: Sign APK
         run: |
