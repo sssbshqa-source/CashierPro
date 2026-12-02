@@ -5,19 +5,19 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Build Release APK
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with:
-          buildozer_version: stable
-          command: buildozer android release
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          pip3 install --upgrade buildozer cython==0.29.33 virtualenv
+      - name: Build APK
+        run: yes | buildozer android release
       - name: Sign APK
         run: |
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
-          -keystore cashierpro.keystore -storepass 123456 -keypass 123456 \
-          ${{ steps.buildozer.outputs.filename }} cashierpro
-          zipalign -v 4 ${{ steps.buildozer.outputs.filename }} CashierPro-Signed.apk
-      - name: Upload Signed APK
+          APK_PATH=$(ls bin/*.apk | head -n 1)
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore cashierpro.keystore -storepass 123456 -keypass 123456 "$APK_PATH" cashierpro
+          cp "$APK_PATH" CashierPro-Signed.apk
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CashierPro-APK
