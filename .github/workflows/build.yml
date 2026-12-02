@@ -8,10 +8,10 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev lld
           pip3 install --upgrade buildozer cython==0.29.33 virtualenv
       - name: Build APK
-        run: yes | buildozer android release
+        run: yes | buildozer android release > build.log 2>&1 || (tail -n 40 build.log && exit 1)
       - name: Sign APK
         run: |
           APK_PATH=$(ls bin/*.apk | head -n 1)

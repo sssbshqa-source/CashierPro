@@ -9,10 +9,11 @@ requirements = python3,kivy,flask,requests,pyjnius,android
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
-android.api = 35
+android.api = 33
 android.minapi = 21
 android.archs = arm64-v8a
 icon.filename = %(source.dir)s/icon.png
 [buildozer]
 log_level = 2
 warn_on_root = 1
+android.release_artifact = apk
