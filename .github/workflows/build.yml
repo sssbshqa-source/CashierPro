@@ -15,12 +15,13 @@ jobs:
           pip3 install --upgrade buildozer cython==0.29.36 virtualenv
       - name: Build APK
         run: yes | python3 -m buildozer android debug > build.log 2>&1 || (grep -v "^export " build.log | tail -n 35 && exit 1)
-      - name: Sign APK with Permanent Key
+      - name: Align and Sign APK (V2/V3 for Android 16)
         run: |
           APK_PATH=$(ls bin/*.apk | head -n 1)
+          BUILD_TOOLS=$(find /home/runner/.buildozer/android/platform/android-sdk/build-tools -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           zip -d "$APK_PATH" "META-INF/*" || true
-          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore cashierpro.keystore -storepass 123456 -keypass 123456 "$APK_PATH" cashierpro
-          cp "$APK_PATH" CashierPro-Signed.apk
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_PATH" aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks cashierpro.keystore --ks-pass pass:123456 --key-pass pass:123456 --ks-key-alias cashierpro --out CashierPro-Signed.apk aligned.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
