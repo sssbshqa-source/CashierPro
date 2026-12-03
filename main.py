@@ -1,4 +1,4 @@
-import os, urllib.parse
+import os, json, urllib.parse
 from kivy.app import App
 from kivy.uix.widget import Widget
 from kivy.clock import Clock
@@ -34,8 +34,9 @@ class CashierProApp(App):
             s.setJavaScriptEnabled(True)
             s.setDomStorageEnabled(True)
             s.setAllowFileAccess(True)
+            webview.setWebViewClient(WebViewClient())
 
-            def load_rendered(html_text):
+            def render_html(raw_html):
                 bridge = """
                 <script>
                 (function(){
@@ -43,10 +44,11 @@ class CashierProApp(App):
                         e.preventDefault();
                         const f = e.target;
                         const fd = new FormData(f);
-                        const p = new URLSearchParams();
-                        for (const [k, v] of fd.entries()) p.append(k, v);
+                        const obj = {};
+                        for (const [k, v] of fd.entries()) obj[k] = v;
                         const act = f.getAttribute('action') || '/';
-                        window.location.href = 'https://pypost.local' + (act.startsWith('/') ? act : '/' + act) + '?' + p.toString();
+                        const newHtml = window.prompt('PYPOST:' + act, JSON.stringify(obj));
+                        if(newHtml){ document.open(); document.write(newHtml); document.close(); }
                     }, true);
                     document.addEventListener('click', function(e){
                         const a = e.target.closest('a');
@@ -54,39 +56,39 @@ class CashierProApp(App):
                         const h = a.getAttribute('href') || '';
                         if(h && !h.startsWith('#') && !h.startsWith('http') && !h.startsWith('javascript')){
                             e.preventDefault();
-                            window.location.href = 'https://pyget.local' + (h.startsWith('/') ? h : '/' + h);
+                            const newHtml = window.prompt('PYGET:' + h, '');
+                            if(newHtml){ document.open(); document.write(newHtml); document.close(); }
                         }
                     }, true);
                 })();
                 </script>
                 """
-                full = html_text.replace('</body>', bridge + '</body>') if '</body>' in html_text else html_text + bridge
+                full = raw_html.replace('</body>', bridge + '</body>') if '</body>' in raw_html else raw_html + bridge
                 webview.loadDataWithBaseURL("https://cashierpro.app", full, "text/html", "UTF-8", None)
 
-            class InterceptClient(PythonJavaClass):
-                __javainterfaces__ = ['android/webkit/WebViewClient']
+            class BridgeChromeClient(PythonJavaClass):
+                __javainterfaces__ = ['android/webkit/WebChromeClient']
                 __javacontext__ = 'app'
 
-                @java_method('(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z')
-                def shouldOverrideUrlLoading(self, view, request):
-                    url = request.getUrl().toString()
-                    if url.startswith('https://pypost.local'):
-                        parsed = urllib.parse.urlparse(url)
-                        data = dict(urllib.parse.parse_qsl(parsed.query))
-                        res = client.post(parsed.path, data=data, follow_redirects=True)
-                        load_rendered(res.get_data(as_text=True))
+                @java_method('(Landroid/webkit/WebView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroid/webkit/JsPromptResult;)Z')
+                def onJsPrompt(self, view, url, message, defaultValue, result):
+                    if message.startswith('PYPOST:'):
+                        path = message[7:]
+                        data = json.loads(defaultValue) if defaultValue else {}
+                        res = client.post(path, data=data, follow_redirects=True)
+                        result.confirm(res.get_data(as_text=True))
                         return True
-                    if url.startswith('https://pyget.local'):
-                        parsed = urllib.parse.urlparse(url)
-                        res = client.get(parsed.path + ('?' + parsed.query if parsed.query else ''), follow_redirects=True)
-                        load_rendered(res.get_data(as_text=True))
+                    if message.startswith('PYGET:'):
+                        path = message[6:]
+                        res = client.get(path, follow_redirects=True)
+                        result.confirm(res.get_data(as_text=True))
                         return True
                     return False
 
-            webview.setWebViewClient(InterceptClient())
+            webview.setWebChromeClient(BridgeChromeClient())
             activity.setContentView(webview)
             res = client.get('/')
-            load_rendered(res.get_data(as_text=True))
+            render_html(res.get_data(as_text=True))
 
         Clock.schedule_once(lambda dt: launch_ui(), 0.1)
 
