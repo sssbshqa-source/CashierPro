@@ -1,4 +1,4 @@
-import os, threading, socket
+import os, urllib.parse
 from kivy.app import App
 from kivy.uix.widget import Widget
 from kivy.clock import Clock
@@ -11,8 +11,7 @@ class CashierProApp(App):
 
     def on_start(self):
         from android.runnable import run_on_ui_thread
-        from jnius import autoclass
-        from werkzeug.serving import make_server
+        from jnius import autoclass, PythonJavaClass, java_method
         activity = autoclass('org.kivy.android.PythonActivity').mActivity
         files_dir = activity.getFilesDir().getAbsolutePath()
 
@@ -23,17 +22,6 @@ class CashierProApp(App):
         os.chdir(files_dir)
         cashier_module.init_db()
         client = cashier_module.app.test_client()
-
-        sock = socket.socket()
-        sock.bind(('127.0.0.1', 0))
-        free_port = sock.getsockname()[1]
-        sock.close()
-
-        def serve():
-            srv = make_server('127.0.0.1', free_port, cashier_module.app, threaded=True)
-            srv.serve_forever()
-
-        threading.Thread(target=serve, daemon=True).start()
 
         @run_on_ui_thread
         def launch_ui():
@@ -46,14 +34,59 @@ class CashierProApp(App):
             s.setJavaScriptEnabled(True)
             s.setDomStorageEnabled(True)
             s.setAllowFileAccess(True)
-            webview.setWebViewClient(WebViewClient())
-            activity.setContentView(webview)
 
+            def load_rendered(html_text):
+                bridge = """
+                <script>
+                (function(){
+                    document.addEventListener('submit', function(e){
+                        e.preventDefault();
+                        const f = e.target;
+                        const fd = new FormData(f);
+                        const p = new URLSearchParams();
+                        for (const [k, v] of fd.entries()) p.append(k, v);
+                        const act = f.getAttribute('action') || '/';
+                        window.location.href = 'https://pypost.local' + (act.startsWith('/') ? act : '/' + act) + '?' + p.toString();
+                    }, true);
+                    document.addEventListener('click', function(e){
+                        const a = e.target.closest('a');
+                        if(!a) return;
+                        const h = a.getAttribute('href') || '';
+                        if(h && !h.startsWith('#') && !h.startsWith('http') && !h.startsWith('javascript')){
+                            e.preventDefault();
+                            window.location.href = 'https://pyget.local' + (h.startsWith('/') ? h : '/' + h);
+                        }
+                    }, true);
+                })();
+                </script>
+                """
+                full = html_text.replace('</body>', bridge + '</body>') if '</body>' in html_text else html_text + bridge
+                webview.loadDataWithBaseURL("https://cashierpro.app", full, "text/html", "UTF-8", None)
+
+            class InterceptClient(PythonJavaClass):
+                __javainterfaces__ = ['android/webkit/WebViewClient']
+                __javacontext__ = 'app'
+
+                @java_method('(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z')
+                def shouldOverrideUrlLoading(self, view, request):
+                    url = request.getUrl().toString()
+                    if url.startswith('https://pypost.local'):
+                        parsed = urllib.parse.urlparse(url)
+                        data = dict(urllib.parse.parse_qsl(parsed.query))
+                        res = client.post(parsed.path, data=data, follow_redirects=True)
+                        load_rendered(res.get_data(as_text=True))
+                        return True
+                    if url.startswith('https://pyget.local'):
+                        parsed = urllib.parse.urlparse(url)
+                        res = client.get(parsed.path + ('?' + parsed.query if parsed.query else ''), follow_redirects=True)
+                        load_rendered(res.get_data(as_text=True))
+                        return True
+                    return False
+
+            webview.setWebViewClient(InterceptClient())
+            activity.setContentView(webview)
             res = client.get('/')
-            initial_html = res.get_data(as_text=True)
-            base_tag = f'<base href="http://127.0.0.1:{free_port}/">'
-            initial_html = initial_html.replace('<head>', '<head>' + base_tag) if '<head>' in initial_html else base_tag + initial_html
-            webview.loadDataWithBaseURL(f"http://127.0.0.1:{free_port}/", initial_html, "text/html", "UTF-8", None)
+            load_rendered(res.get_data(as_text=True))
 
         Clock.schedule_once(lambda dt: launch_ui(), 0.1)
 
