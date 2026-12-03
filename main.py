@@ -1,13 +1,13 @@
-import threading, time, ssl
+import threading, time
 from app import app, init_db
 
 def start_server():
     init_db()
-    app.run(host='127.0.0.1', port=5000, ssl_context='adhoc', use_reloader=False)
+    app.run(host='127.0.0.1', port=5000, use_reloader=False)
 
 if __name__ == '__main__':
     threading.Thread(target=start_server, daemon=True).start()
-    time.sleep(2.5)
+    time.sleep(2.0)
     from kivy.app import App
     from kivy.uix.widget import Widget
     from android.runnable import run_on_ui_thread
@@ -28,5 +28,5 @@ if __name__ == '__main__':
             s.setAllowFileAccess(True)
             webview.setWebViewClient(autoclass('android.webkit.WebViewClient')())
             activity.setContentView(webview)
-            webview.loadUrl('https://127.0.0.1:5000')
+            webview.loadUrl('http://127.0.0.1:5000')
     CashierProApp().run()
