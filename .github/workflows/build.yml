@@ -13,11 +13,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev lld
           pip3 install --upgrade buildozer cython==0.29.36 virtualenv
-      - name: Build APK with Forced Cleartext Permission
+      - name: Build APK with Guaranteed Cleartext Permission
         run: |
-          python3 -m buildozer android update || true
-          find .buildozer -name "AndroidManifest.tmpl.xml" -exec sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' {} +
-          yes | python3 -m buildozer android debug > build.log 2>&1 || (grep -v "^export " build.log | tail -n 35 && exit 1)
+          yes | python3 -m buildozer android debug > build.log 2>&1 || true
+          find .buildozer -name "AndroidManifest*.xml" -exec sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' {} +
+          yes | python3 -m buildozer android debug > build2.log 2>&1 || (grep -v "^export " build2.log | tail -n 35 && exit 1)
       - name: Align and Sign APK
         run: |
           APK_PATH=$(ls bin/*.apk | head -n 1)
