@@ -7,7 +7,7 @@ def start_server():
 
 if __name__ == '__main__':
     threading.Thread(target=start_server, daemon=True).start()
-    time.sleep(1.5)
+    time.sleep(2.5)
     from kivy.app import App
     from kivy.uix.widget import Widget
     from android.runnable import run_on_ui_thread
