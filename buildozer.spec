@@ -18,3 +18,4 @@ log_level = 2
 warn_on_root = 1
 android.release_artifact = apk
 android.ndk = 25b
+android.manifest.application = android:usesCleartextTraffic="true"
