@@ -1,4 +1,4 @@
-import threading, time, os
+import threading, time, ssl
 from app import app, init_db
 
 def start_server():
@@ -11,16 +11,9 @@ if __name__ == '__main__':
     from kivy.app import App
     from kivy.uix.widget import Widget
     from android.runnable import run_on_ui_thread
-    from jnius import autoclass, PythonJavaClass, java_method
+    from jnius import autoclass
     WebView = autoclass('android.webkit.WebView')
     activity = autoclass('org.kivy.android.PythonActivity').mActivity
-
-    class CustomWebViewClient(PythonJavaClass):
-        __javainterfaces__ = ['android/webkit/WebViewClient']
-        __javacontext__ = 'app'
-        @java_method('(Landroid/webkit/WebView;Landroid/webkit/SslErrorHandler;Landroid/net/http/SslError;)V')
-        def onReceivedSslError(self, view, handler, error):
-            handler.proceed()
 
     class CashierProApp(App):
         def build(self):
